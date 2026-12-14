@@ -19,6 +19,7 @@ class StockFormPage extends StatefulWidget {
     required this.onCancel,
     this.initialItemId,
   });
+  // type menentukan perilaku form; tone/icon hanya tampilan; onSaved/onCancel menentukan navigasi setelahnya.
   final TxType type;
   final Color tone;
   final IconData icon;
@@ -35,6 +36,7 @@ class _StockFormPageState extends State<StockFormPage> {
   final _text = TextEditingController(); // referensi (IN) atau alasan (OUT/ADJUST)
   final _note = TextEditingController();
   late int? _itemId = widget.initialItemId;
+  // _locId = lokasi asal, _toId = lokasi tujuan (Move), _available = stok tersedia di lokasi asal.
   int? _locId, _toId, _available;
   DateTime _date = DateTime.now();
   bool _saving = false;
@@ -49,6 +51,7 @@ class _StockFormPageState extends State<StockFormPage> {
     super.dispose();
   }
 
+  // Mengambil stok barang di lokasi terpilih; hasilnya dipakai untuk info dan validasi jumlah.
   Future<void> _loadAvailable() async {
     if (_itemId == null || _locId == null) {
       setState(() => _available = null);
@@ -68,6 +71,7 @@ class _StockFormPageState extends State<StockFormPage> {
     if (d != null) setState(() => _date = d);
   }
 
+  // Validasi form, lalu panggil metode provider sesuai jenis transaksi.
   Future<void> _submit() async {
     if (!_form.currentState!.validate()) return;
     FocusScope.of(context).unfocus();
@@ -90,12 +94,14 @@ class _StockFormPageState extends State<StockFormPage> {
       }
       ok = true;
       msg.showSnackBar(SnackBar(content: Text('${_t.label} berhasil dicatat.')));
+    // StockException = pelanggaran aturan bisnis (pesannya ditampilkan); error lain memakai pesan umum.
     } on StockException catch (e) {
       msg.showSnackBar(SnackBar(content: Text(e.message)));
     } catch (_) {
       msg.showSnackBar(const SnackBar(content: Text('Gagal menyimpan. Tidak ada perubahan yang dilakukan.')));
     }
     if (!mounted) return;
+    // Form tidak pindah halaman sendiri; ia hanya memanggil callback dari pemanggil (HomeShell).
     if (ok) {
       widget.onSaved();
     } else {
@@ -107,6 +113,7 @@ class _StockFormPageState extends State<StockFormPage> {
   Widget build(BuildContext context) {
     final p = context.watch<StockProvider>();
     final color = widget.tone;
+    // Label field menyesuaikan jenis transaksi.
     final locLabel = switch (_t) {
       TxType.stockIn => 'Lokasi tujuan',
       TxType.stockOut || TxType.move => 'Lokasi asal',
@@ -132,6 +139,7 @@ class _StockFormPageState extends State<StockFormPage> {
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             SectionTitle(_t.label, 'Lengkapi detail transaksi di bawah ini.', icon: ToneIcon(widget.icon, color)),
             const SizedBox(height: 17),
+            // Memilih barang atau lokasi memicu pengambilan stok tersedia.
             DropdownButtonFormField<int>(
               initialValue: _itemId,
               isExpanded: true,
@@ -157,6 +165,7 @@ class _StockFormPageState extends State<StockFormPage> {
                 _loadAvailable();
               },
             ),
+            // Lokasi tujuan hanya ada di Move dan harus berbeda dari lokasi asal.
             if (_t == TxType.move) ...[
               const SizedBox(height: 12),
               DropdownButtonFormField<int>(
@@ -173,6 +182,7 @@ class _StockFormPageState extends State<StockFormPage> {
               ),
             ],
             const SizedBox(height: 12),
+            // Aturan jumlah: Adjust boleh 0; In/Out/Move harus > 0; Out/Move tidak boleh melebihi stok tersedia.
             TextFormField(
               controller: _qty,
               keyboardType: TextInputType.number,
@@ -194,6 +204,7 @@ class _StockFormPageState extends State<StockFormPage> {
                 padding: const EdgeInsets.only(top: 7),
                 child: Text('$availLabel: ${fmt(_available!)} unit', style: const TextStyle(color: muted, fontSize: 12)),
               ),
+            // Khusus Adjust: selisih hitung fisik terhadap stok sistem dihitung langsung saat mengetik.
             if (_t == TxType.adjust && _available != null && physical != null && physical >= 0)
               Padding(
                 padding: const EdgeInsets.only(top: 6),
@@ -211,6 +222,7 @@ class _StockFormPageState extends State<StockFormPage> {
                 child: Text(DateFormat('dd MMM yyyy').format(_date)),
               ),
             ),
+            // Field ini berarti referensi (opsional) di Stock In, alasan (wajib) di Out/Adjust, dan tidak ada di Move.
             if (_t != TxType.move) ...[
               const SizedBox(height: 12),
               TextFormField(
@@ -224,6 +236,7 @@ class _StockFormPageState extends State<StockFormPage> {
             const SizedBox(height: 15),
             Wrap(spacing: 8, runSpacing: 8, children: [
               OutlinedButton(onPressed: widget.onCancel, child: const Text('Batal')),
+              // Tombol dinonaktifkan saat proses simpan agar tidak terkirim dua kali.
               FilledButton.icon(
                 icon: const Icon(Icons.check, size: 18),
                 onPressed: _saving ? null : _submit,
