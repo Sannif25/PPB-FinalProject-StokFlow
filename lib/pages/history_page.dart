@@ -12,10 +12,12 @@ class HistoryPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Data dan state filter diambil dari StockProvider, jadi filter tetap ada saat pindah tab.
     final p = context.watch<StockProvider>();
     final hasFilter = p.historyType != null || p.historyItem != null || p.historyRange != null;
 
     return SliverMainAxisGroup(slivers: [
+      // Panel filter: jenis transaksi (chip), barang (dropdown), dan rentang tanggal.
       SliverToBoxAdapter(
         child: Panel(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -60,6 +62,7 @@ class HistoryPage extends StatelessWidget {
                   if (r != null) p.setHistoryRange(r);
                 },
               ),
+              // Tombol reset hanya muncul jika ada filter aktif.
               if (hasFilter)
                 TextButton.icon(
                   onPressed: p.clearHistoryFilters,
@@ -71,6 +74,7 @@ class HistoryPage extends StatelessWidget {
         ),
       ),
       const SliverToBoxAdapter(child: SizedBox(height: 12)),
+      // Daftar transaksi; p.history sudah terfilter dari provider, jadi tidak difilter lagi di sini.
       DecoratedSliver(
         decoration: BoxDecoration(color: surface, border: Border.all(color: border), borderRadius: BorderRadius.circular(13)),
         sliver: SliverPadding(
